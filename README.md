@@ -5,7 +5,7 @@
 每次 GitHub Actions 运行时临时 `git clone fxfall/ZWRT` 的 **next** 分支，打完补丁后编译，
 把产物发布到本仓库的 **GitHub Releases**。
 
-思路来自 fxfall 的教程：ZWRT issue #269。
+思路来自 fxfall 的教程：ZWRT issue #269 [https://github.com/fxfall/ZWRT/issues/269]
 
 ---
 
