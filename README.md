@@ -15,7 +15,7 @@
 .
 ├── .github/workflows/build-zwrt.yml   # 自动编译 + 发布 Release + 每周定时同步
 ├── configs/
-│   └── sr1010-max.config             # 我们的 .config（折衷自 2026-12-07 的 445 个包）
+│   └── sr1010-max.config             # 我们的 .config
 ├── custom/
 │   ├── 20_memory.js                  # LuCI 概览页「内存」：恢复 可用/已使用/已缓冲/已缓存 4 行
 │   └── 25_storage.js                 # LuCI 概览页「存储」：恢复 磁盘空间 / /tmp / 其它挂载点
