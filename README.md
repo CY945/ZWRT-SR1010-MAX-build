@@ -22,14 +22,14 @@
 └── README.md
 ```
 
-## 这个配置里保留了什么
+## 这个配置里有什么
 
-| 我们的改动 | 在哪 |
+| 内容 | 在哪 |
 |---|---|
 | 机型 = **SR1010 Max**（单槽 ubi，`DEVICE_zte_zxslc-sr1010-max`） | `configs/sr1010-max.config` |
 | `dnsmasq-full` 取代精简版 `dnsmasq` | 同上（`CONFIG_PACKAGE_dnsmasq-full=y`，`dnsmasq` 未选） |
 | Argon 主题 + 中文语言包（`luci-theme-argon` + `luci-i18n-argon-config-zh-cn`） | 同上 |
-| 只留 dropbear + `openssh-client/sftp-client/sftp-server/keygen`，**去掉** `openssh-server`、`openssh-server-pam`、`openssh-client-utils`、`openssh-moduli`、`openssh-sk-helper`、`openssh-sftp-avahi-service` | 同上（`is not set`） |
+| dropbear + `openssh-client/sftp-client/sftp-server/keygen` | 同上 |
 | initramfs 用 GZIP 压缩（控制 ~38 MB） | 同上（`CONFIG_TARGET_INITRAMFS_COMPRESSION_GZIP=y`） |
 | 概览页 内存/存储 行数补丁 | `custom/*.js`，工作流在 feeds 更新后覆盖到 `feeds/luci/.../status/include/` |
 | 445 个包（tailscale、ksmbd、bash、tmux、ttyd …） | `configs/sr1010-max.config` |
@@ -43,11 +43,11 @@
    - 或 GitHub Desktop / `git` 本地提交推送。
 3. 打开仓库的 **Actions** 标签 → 左侧应出现 **Build ZWRT Firmware (SR1010 Max)** →
    点 **Run workflow** → 保持默认（config = `configs/sr1010-max.config`，ccache 开）→ **Run workflow**。
-4. 第一次会跑 1~2 小时（要建立 ccache / dl 缓存）；之后同步新提交通常 20~40 分钟。
+4. 第一次会跑 1 ~ 2 小时（要建立 ccache / dl 缓存）；之后同步新提交通常 20 ~ 40 分钟。
 5. 完成后到仓库 **Releases** 页面下载：
-   - `immortalwrt-zte-zx279133-zte_zxslc-sr1010-max-squashfs-sysupgrade.bin`
-   - `immortalwrt-zte-zx279133-zte_zxslc-sr1010-max-initramfs.itb`
-   - `sha256sums` / `.manifest` 等
+   - `zwrt-zte-zx279133-zte_zxslc-sr1010-max-squashfs-sysupgrade.bin`
+   - `zwrt-zte-zx279133-zte_zxslc-sr1010-max-initramfs.itb`
+   - `sha256sums` / `feeds.buildinfo` 等
    - Tag 形如 `zwrt-20261224-<上游 sha>`；
    - 同时 Actions 运行页面也有一个 artifact 压缩包（Releases 挂了也能拿）。
 
