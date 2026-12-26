@@ -8,7 +8,11 @@ on:
         required: true
         default: "configs/sr1010-max.config"
       enable_ccache:
-        description: "启用 ccache + dl 缓存加速（首次建缓存，后续编译大幅提速）"
+        description: "启用 ccache 编译缓存加速（首次建缓存，后续编译大幅提速）"
+        type: boolean
+        default: true
+      enable_dl_cache:
+        description: "启用 dl 源码包下载缓存（与 ccache 分开，方便二分排查）"
         type: boolean
         default: true
       all_kmods:
@@ -31,6 +35,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     env:
+      # 让所有步骤（ccache -z / make）都用同一个 ccache 目录
+      CCACHE_DIR: ${{ github.workspace }}/zwrt/.ccache
       # 按编译器内容哈希校验（避免 CI 每次重建 toolchain 时间戳变化导致 ccache 失效）
       CCACHE_COMPILERCHECK: content
       CCACHE_SLOPPINESS: file_macro,locale,time_macros
@@ -70,17 +76,31 @@ jobs:
           echo "tag=zwrt-${DATE}-${SHA}" >> "$GITHUB_OUTPUT"
 
       # 必须在 git clone 之后恢复缓存，否则非空 zwrt/ 目录会导致 git clone 失败
-      - name: Restore ccache & dl cache
+      # ccache 和 dl 拆成两个独立的 cache（v2 前缀，避开之前合并在一起的旧缓存）
+      - name: Restore ccache cache
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.enable_ccache }}
         uses: actions/cache@v4
         with:
-          path: |
-            zwrt/.ccache
-            zwrt/dl
-          key: zwrt-ccache-${{ hashFiles('configs/**') }}-${{ github.run_id }}
+          path: zwrt/.ccache
+          key: zwrt-v2-ccache-${{ hashFiles('configs/**') }}-${{ github.run_id }}
           restore-keys: |
-            zwrt-ccache-${{ hashFiles('configs/**') }}-
-            zwrt-ccache-
+            zwrt-v2-ccache-${{ hashFiles('configs/**') }}-
+            zwrt-v2-ccache-
+
+      - name: Restore dl cache
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.enable_dl_cache }}
+        uses: actions/cache@v4
+        with:
+          path: zwrt/dl
+          key: zwrt-v2-dl-${{ hashFiles('configs/**') }}-${{ github.run_id }}
+          restore-keys: |
+            zwrt-v2-dl-${{ hashFiles('configs/**') }}-
+            zwrt-v2-dl-
+
+      - name: Show cache / disk usage after restore
+        run: |
+          df -h
+          du -sh zwrt/.ccache zwrt/dl 2>/dev/null || true
 
       - name: Update & install feeds
         working-directory: zwrt
@@ -132,7 +152,7 @@ jobs:
       - name: Download sources
         working-directory: zwrt
         run: |
-          make download -j$(nproc)
+          make download -j$(nproc) || make download -j1 V=s
           find dl -size -1024c -exec rm -f {} \;
 
       - name: Build firmware
