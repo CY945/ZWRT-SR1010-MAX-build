@@ -14,7 +14,7 @@ on:
       all_kmods:
         description: "同时编译全部 kmod 模块并打包（适合自建 kmod 源）"
         type: boolean
-        default: false
+        default: true
   # 自动同步上游：每周一 04:00 (Asia/Shanghai) = 周日 20:00 UTC
   schedule:
     - cron: "0 20 * * 0"
