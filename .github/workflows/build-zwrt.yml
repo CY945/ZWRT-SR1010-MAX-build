@@ -127,7 +127,10 @@ jobs:
         working-directory: zwrt
         run: |
           make download -j$(nproc) || make download -j1 V=s
-          find dl -size -1024c -exec rm -f {} \;
+          # ⚠️ 千万不要对整个 dl 做 -size 清理：dl/go-mod-cache（Go 模块缓存）里
+          # 有几千个 <1KB 的 .go 文件，删了会让 tailscale 等 Go 包报
+          # "no required module provides package ..."。这里只清空 0 字节的残留文件。
+          find dl -maxdepth 1 -type f -size 0 -delete
 
       - name: Build firmware
         working-directory: zwrt
