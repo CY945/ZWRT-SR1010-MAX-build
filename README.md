@@ -79,6 +79,31 @@ cp custom/25_storage.js .../25_storage.js
 
 ## 注意
 
-- 首次无缓存编译约 **1~2 小时**；缓存来自 `actions/cache`（`zwrt/.ccache` + `zwrt/dl`，ccache 上限 4 GB）——
-  GitHub 仓库缓存总共 10 GB，跑多了可以去 **Actions → Caches** 手动清旧条目。
+- 缓存策略：**只用 dl 源码包下载缓存（`zwrt/dl`），不用 ccache**——实测开 ccache 的构建会失败，已经弃用
+  （workflow 里 ccache 相关步骤、`CONFIG_CCACHE`、`enable_ccache` 输入都已删除）。
+  实测一次「dl 缓存 + all_kmods、无 ccache」的完整构建耗时 **约 1 小时 18 分**。
+- dl 缓存来自 `actions/cache`（前缀 `zwrt-v2-dl-*`）；GitHub 仓库缓存总共 10 GB，跑多了可去 **Actions → Caches** 手工清旧条目。
 - 工作流用内置 `GITHUB_TOKEN` 发布 Release（文件里已声明 `permissions: contents: write`），不需要另外配置 Secret。
+
+## dl 缓存注意事项（2026-12-27 更新）
+
+- `enable_dl_cache` 仍是独立开关（默认 true）；关掉也行，只是每次要重新下载源码包。
+- 如果某次 `make download` 报 `Hash mismatch` / `Download failed`（上游改了版本或缓存不完整）：
+  去 **Actions → Caches** 删掉 `zwrt-v2-dl-*` 缓存再跑。
+- 旧的 ccache 缓存条目（`zwrt-ccache-*` / `zwrt-v2-ccache-*`）已经不会被使用，可以在 Actions → Caches 中删除，释放 10 GB 配额。
+- 工作流仍会打印 `df -h` 与 `du -sh zwrt/dl`（"Show cache / disk usage after restore" 步骤）。
+
+## 2026-12-28 失败复盘：`find dl -size -1024c` 误删 Go 模块缓存
+
+- 现象：`tailscale` 编译报大量
+  `no required module provides package github.com/coder/websocket/internal/bpool` / `.../internal/errd` 等，
+  还有 `build constraints exclude all Go files in .../dl/go-mod-cache/github.com/mattn/go-isatty@v0.0.24`。
+  日志里 `make -j$(nproc)` 在 00:43 首次失败，之后 workflow 自动回退 `make -j1 V=s`，01:04 又在同一个包失败。
+- 根因：从教程抄来的清理行 `find dl -size -1024c -exec rm -f {} \;` 会把 `dl/go-mod-cache`（Go 模块缓存）
+  里小于 1 KB 的 `.go` 文件一起删掉。
+  本地实测这棵树的 go-mod-cache：**15475 个文件里有 6712 个 <1024 字节**
+  （例如 `coder/websocket@v1.8.15/internal/bpool/bpool.go` 只有 370 B，`go-isatty@v0.0.24/isatty_*.go` 都是 64~609 B）。
+  首次构建（dl 缓存为空）时 go-mod-cache 是编译阶段才生成的，`find` 执行时那里没东西 → 成功；
+  之后 dl 缓存里带着 go-mod-cache，恢复后就被 `find` 删残 → Go 包编译报错。
+- 修复：该行已改成 `find dl -maxdepth 1 -type f -size 0 -delete`（只清 0 字节的顶层残留，不碰子目录）。
+- 如果修复后还失败：去 **Actions → Caches** 删掉 `zwrt-v2-dl-*` 缓存，让下一次从零下载重建（下一次成功后会自动存一份新的好缓存）。
